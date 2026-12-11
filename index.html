@@ -201,7 +201,7 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
     const label=entry.date==='Start'?'Start · '+new Date(startDate+'T12:00:00').toLocaleDateString('nb-NO',{day:'2-digit',month:'2-digit',year:'numeric'}):new Date(entry.date+'T12:00:00').toLocaleDateString('nb-NO',{day:'2-digit',month:'long',year:'numeric'});
     chartTooltip.innerHTML='';
     const dateLine=document.createElement('div');dateLine.textContent=label;
-    const amountLine=document.createElement('strong');amountLine.textContent='
+    const amountLine=document.createElement('strong');amountLine.textContent=String.fromCharCode(36)+Number(entry.value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
     const currentStart=Number((entries.find(x=>x.date==='Start')||{value:START}).value);
     const input=prompt('Hva skal startrollen være i USD?',currentStart.toFixed(2));
     if(input===null)return;
