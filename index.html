@@ -37,7 +37,7 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
       <div class="field"><label for="date">Dato</label><input id="date" type="date" required></div>
       <button type="submit">Lagre verdi ↗</button>
     </div></form>
-    <div class="hint">Hvis du registrerer flere ganger på samme dato, oppdateres dagens verdi i stedet for å lage en ekstra rad.</div>
+    <div class="hint">Hver lagring blir en egen oppdatering – du kan registrere flere bankroll-verdier samme dag.</div>
   </section>
   <section class="panel">
     <div class="panelhead"><div class="paneltitle">Historikk</div><div class="actions"><button class="secondary" id="export">Eksporter CSV</button><button class="secondary danger" id="reset">Nullstill</button></div></div>
@@ -75,7 +75,7 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
       const val=document.createElement('td');val.textContent=money(e.value);
       const delta=document.createElement('td');delta.className='delta '+(diff<0?'negative':'positive');delta.textContent=e.date==='Start'?'—':signed(diff);
       const action=document.createElement('td');
-      if(e.date!=='Start'){const del=document.createElement('button');del.className='secondary danger';del.textContent='Slett';del.setAttribute('aria-label','Slett '+e.date);del.onclick=()=>{entries=entries.filter(x=>x.date!==e.date);save();render();};action.appendChild(del);}
+      if(e.date!=='Start'){const del=document.createElement('button');del.className='secondary danger';del.textContent='Slett';del.setAttribute('aria-label','Slett '+e.date);del.onclick=()=>{entries=entries.filter(x=>x!==e);save();render();};action.appendChild(del);}
       tr.append(date,val,delta,action);tbody.appendChild(tr);
     });
     draw(data);
@@ -130,8 +130,7 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
   $('entryForm').addEventListener('submit',e=>{
     e.preventDefault();const value=Number($('amount').value),date=$('date').value;
     if(!date||!Number.isFinite(value)||value<0)return;
-    const existing=entries.findIndex(x=>x.date===date);
-    if(existing>=0)entries[existing].value=value;else entries.push({date,value});
+    entries.push({date,value});
     save();render();$('amount').value='';
   });
   $('export').onclick=()=>{
