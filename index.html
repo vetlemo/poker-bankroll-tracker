@@ -9,7 +9,7 @@
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#1d3442 0%,var(--bg) 55%);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
 main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:28px}.brand{display:flex;align-items:center;gap:12px}.mark{width:42px;height:42px;border-radius:13px;background:#173c34;color:var(--green);display:grid;place-items:center;font-size:23px}.eyebrow{color:var(--green);font-size:11px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}.title{font-size:25px;font-weight:750;letter-spacing:-.7px}.sub{color:var(--muted);font-size:13px}.pill{border:1px solid var(--line);border-radius:99px;padding:7px 12px;color:var(--muted);font-size:12px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px}.card,.panel{background:linear-gradient(145deg,#152130,#101823);border:1px solid var(--line);border-radius:17px}.card{padding:19px 20px}.label{color:var(--muted);font-size:12px;font-weight:600}.value{font-size:29px;font-weight:760;letter-spacing:-1px;margin-top:7px;font-variant-numeric:tabular-nums}.positive{color:var(--green)}.negative{color:var(--red)}.panel{padding:22px;margin-bottom:16px}.panelhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px}.paneltitle{font-weight:700;font-size:16px}.range{font-size:12px;color:var(--muted)}
-.chartwrap{height:320px;position:relative;overflow-x:auto;overflow-y:hidden}canvas{width:100%;height:100%;display:block}.chart-empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);pointer-events:none;text-align:center}
+.chartwrap{height:430px;position:relative;overflow-x:auto;overflow-y:hidden}canvas{width:100%;height:100%;display:block}.chart-empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);pointer-events:none;text-align:center}
 .entrygrid{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}.field label{display:block;color:var(--muted);font-size:12px;margin:0 0 7px}.field input{width:100%;background:#0b131d;border:1px solid var(--line);border-radius:10px;padding:12px 13px;color:var(--text);font:inherit;outline:none}.field input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #72a9ff20}button{border:0;border-radius:10px;padding:12px 17px;background:var(--green);color:#062117;font-weight:800;font:inherit;cursor:pointer}button:hover{filter:brightness(1.08)}button.secondary{background:#1d2b3b;color:#c9d7e5;border:1px solid var(--line);font-size:12px;padding:9px 12px}button.danger{color:var(--red)}
 .hint{color:var(--muted);font-size:12px;margin-top:12px}.history{width:100%;border-collapse:collapse}.history th{text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.7px;font-weight:700;padding:0 10px 11px}.history td{padding:12px 10px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.history td:last-child,.history th:last-child{text-align:right}.delta{font-weight:650}.empty{text-align:center;color:var(--muted);padding:25px 10px!important}.actions{display:flex;gap:8px;flex-wrap:wrap}.foot{color:#728398;font-size:11px;text-align:center;margin-top:22px}
 @media(max-width:650px){main{padding:25px 14px}.stats{grid-template-columns:1fr 1fr}.stats .card:last-child{grid-column:span 2}.value{font-size:25px}.entrygrid{grid-template-columns:1fr 1fr}.entrygrid button{grid-column:span 2}.panel{padding:17px}.chartwrap{height:235px}.top{align-items:flex-start;flex-direction:column}}
@@ -81,14 +81,14 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
     const chartWrap=document.querySelector('.chartwrap'),chartCanvas=$('chart');
     const chartWidth=Math.max(chartWrap.clientWidth,Math.max(1,data.length-1)*112+90);
     chartCanvas.style.width=chartWidth+'px';
-    chartCanvas.style.height='320px';
+    chartCanvas.style.height='430px';
     draw(data);
     if(chartWidth>chartWrap.clientWidth)chartWrap.scrollLeft=chartWrap.scrollWidth;
   }
   function draw(data){
     const canvas=$('chart'),ctx=canvas.getContext('2d'),rect=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
     canvas.width=Math.max(1,rect.width*dpr);canvas.height=Math.max(1,rect.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
-    const w=rect.width,h=rect.height,p={l:55,r:28,t:18,b:58},cw=w-p.l-p.r,ch=h-p.t-p.b;
+    const w=rect.width,h=rect.height,p={l:55,r:28,t:18,b:88},cw=w-p.l-p.r,ch=h-p.t-p.b;
     ctx.clearRect(0,0,w,h);
     if(data.length<2)return;
     const vals=data.map(x=>Number(x.value)),lo=Math.min(...vals),hi=Math.max(...vals),pad=Math.max((hi-lo)*.18,2),min=Math.max(0,lo-pad),max=hi+pad;
