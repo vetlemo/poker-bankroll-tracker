@@ -28,7 +28,7 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
   </section>
   <section class="panel">
     <div class="panelhead"><div class="paneltitle">Bankroll-utvikling</div><div class="range" id="period">Fra start</div></div>
-    <div class="chartwrap"><canvas id="chart" aria-label="Graf over bankroll over tid"></canvas><div class="chart-empty" id="chartEmpty" hidden>Legg inn din første oppdatering for å se utviklingen her.</div></div>
+    <div class="chartwrap"><canvas id="chart" aria-label="Graf over bankroll over tid"></canvas></div>
   </section>
   <section class="panel">
     <div class="panelhead"><div class="paneltitle">Oppdater bankroll</div><div class="range">Legg inn total saldo</div></div>
@@ -83,9 +83,9 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
   function draw(data){
     const canvas=$('chart'),ctx=canvas.getContext('2d'),rect=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
     canvas.width=Math.max(1,rect.width*dpr);canvas.height=Math.max(1,rect.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
-    const w=rect.width,h=rect.height,p={l:55,r:16,t:18,b:34},cw=w-p.l-p.r,ch=h-p.t-p.b;
+    const rotateLabels=data.length>10, angledLabels=data.length>4&&data.length<=10;\n    const w=rect.width,h=rect.height,p={l:55,r:16,t:18,b:rotateLabels?62:angledLabels?52:34},cw=w-p.l-p.r,ch=h-p.t-p.b;
     ctx.clearRect(0,0,w,h);
-    if(data.length<2){$('chartEmpty').hidden=false;return;}$('chartEmpty').hidden=true;
+    if(data.length<2)return;
     const vals=data.map(x=>Number(x.value)),lo=Math.min(...vals),hi=Math.max(...vals),pad=Math.max((hi-lo)*.18,2),min=Math.max(0,lo-pad),max=hi+pad;
     const x=i=>p.l+(i/(data.length-1))*cw,y=v=>p.t+(max-v)/(max-min)*ch;
     ctx.font='11px system-ui';ctx.fillStyle='#8fa1b5';ctx.strokeStyle='#263547';ctx.lineWidth=1;
