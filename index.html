@@ -87,39 +87,88 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
   }
   function draw(data){
     const canvas=$('chart'),ctx=canvas.getContext('2d'),rect=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
-    canvas.width=Math.max(1,rect.width*dpr);canvas.height=Math.max(1,rect.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
-    const w=rect.width,h=rect.height,p={l:88,r:28,t:18,b:88},cw=w-p.l-p.r,ch=h-p.t-p.b;
+    canvas.width=Math.max(1,rect.width*dpr);
+    canvas.height=Math.max(1,rect.height*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    const w=rect.width,h=rect.height,p={l:92,r:28,t:22,b:88},cw=w-p.l-p.r,ch=h-p.t-p.b;
     ctx.clearRect(0,0,w,h);
     if(data.length<2)return;
-    const vals=data.map(x=>Number(x.value)),lo=Math.min(...vals),hi=Math.max(...vals),pad=Math.max((hi-lo)*.18,2),min=Math.max(0,lo-pad),max=hi+pad;
-    const x=i=>p.l+(i/(data.length-1))*cw,y=v=>p.t+(max-v)/(max-min)*ch;
-    // Y-axis shows bankroll values; keep the plot free of horizontal gridlines.
-    ctx.font='11px system-ui';ctx.fillStyle='#8fa1b5';ctx.textAlign='right';ctx.textBaseline='middle';
+    const vals=data.map(x=>Number(x.value));
+    const lo=Math.min(...vals),hi=Math.max(...vals);
+    const pad=Math.max((hi-lo)*.18,2),min=Math.max(0,lo-pad),max=hi+pad;
+    const x=i=>p.l+(i/(data.length-1))*cw;
+    const y=v=>p.t+(max-v)/(max-min)*ch;
+
+    // Y-axis labels show the bankroll scale without adding background gridlines.
+    ctx.font='11px system-ui';
+    ctx.fillStyle='#8fa1b5';
+    ctx.textAlign='right';
+    ctx.textBaseline='middle';
     for(let tick=0;tick<=4;tick++){
-      const value=max-(max-min)*(tick/4), yy=y(value);
-      const label='
-    // Catmull-Rom style cubic curves smooth the line while preserving every data point.
+      const value=max-(max-min)*(tick/4);
+      const yy=y(value);
+      ctx.fillText('$'+Math.round(value).toLocaleString('en-US'),p.l-12,yy);
+      ctx.strokeStyle='#526579';
+      ctx.lineWidth=1;
+      ctx.beginPath();
+      ctx.moveTo(p.l-5,yy);
+      ctx.lineTo(p.l-1,yy);
+      ctx.stroke();
+    }
+    ctx.textBaseline='alphabetic';
+
     const traceSmooth=()=>{
-      ctx.beginPath();ctx.moveTo(x(0),y(vals[0]));
+      ctx.beginPath();
+      ctx.moveTo(x(0),y(vals[0]));
       for(let i=0;i<vals.length-1;i++){
         const x0=x(Math.max(0,i-1)),y0=y(vals[Math.max(0,i-1)]);
         const x1=x(i),y1=y(vals[i]),x2=x(i+1),y2=y(vals[i+1]);
         const x3=x(Math.min(vals.length-1,i+2)),y3=y(vals[Math.min(vals.length-1,i+2)]);
-        ctx.bezierCurveTo(x1+(x2-x0)/6,y1+(y2-y0)/6,x2-(x3-x1)/6,y2-(y3-y1)/6,x2,y2);
+        ctx.bezierCurveTo(
+          x1+(x2-x0)/6,y1+(y2-y0)/6,
+          x2-(x3-x1)/6,y2-(y3-y1)/6,
+          x2,y2
+        );
       }
     };
-    const grad=ctx.createLinearGradient(0,p.t,0,h-p.b);grad.addColorStop(0,'rgba(66,211,146,.38)');grad.addColorStop(1,'rgba(66,211,146,.04)');
-    traceSmooth();ctx.lineTo(x(vals.length-1),h-p.b);ctx.lineTo(x(0),h-p.b);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
-    traceSmooth();ctx.strokeStyle='#42d392';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
-    vals.forEach((v,i)=>{ctx.beginPath();ctx.arc(x(i),y(v),3.5,0,Math.PI*2);ctx.fillStyle='#42d392';ctx.fill();});
-    ctx.fillStyle='#8fa1b5';ctx.font='10px system-ui';
+
+    const grad=ctx.createLinearGradient(0,p.t,0,h-p.b);
+    grad.addColorStop(0,'rgba(66,211,146,.38)');
+    grad.addColorStop(1,'rgba(66,211,146,.04)');
+    traceSmooth();
+    ctx.lineTo(x(vals.length-1),h-p.b);
+    ctx.lineTo(x(0),h-p.b);
+    ctx.closePath();
+    ctx.fillStyle=grad;
+    ctx.fill();
+
+    traceSmooth();
+    ctx.strokeStyle='#42d392';
+    ctx.lineWidth=2.5;
+    ctx.lineJoin='round';
+    ctx.lineCap='round';
+    ctx.stroke();
+
+    vals.forEach((v,i)=>{
+      ctx.beginPath();
+      ctx.arc(x(i),y(v),3.5,0,Math.PI*2);
+      ctx.fillStyle='#42d392';
+      ctx.fill();
+    });
+
+    ctx.fillStyle='#8fa1b5';
+    ctx.font='10px system-ui';
     data.forEach((entry,i)=>{
       const label=entry.date==='Start'?'Start':new Date(entry.date+'T12:00:00').toLocaleDateString('nb-NO',{day:'2-digit',month:'2-digit',year:'numeric'});
       const xx=x(i);
-      ctx.strokeStyle='#526579';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(xx,h-p.b+2);ctx.lineTo(xx,h-p.b+6);ctx.stroke();
-      ctx.save();
-      ctx.textAlign=i===0?'left':i===data.length-1?'right':'center';ctx.fillText(label,xx,h-12);
-      ctx.restore();
+      ctx.strokeStyle='#526579';
+      ctx.lineWidth=1;
+      ctx.beginPath();
+      ctx.moveTo(xx,h-p.b+2);
+      ctx.lineTo(xx,h-p.b+6);
+      ctx.stroke();
+      ctx.textAlign=i===0?'left':i===data.length-1?'right':'center';
+      ctx.fillText(label,xx,h-12);
     });
   }
   $('setStart').onclick=()=>{
