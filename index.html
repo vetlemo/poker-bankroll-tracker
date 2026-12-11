@@ -31,7 +31,7 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
     <div class="chartwrap"><canvas id="chart" aria-label="Graf over bankroll over tid"></canvas></div>
   </section>
   <section class="panel">
-    <div class="panelhead"><div class="paneltitle">Oppdater bankroll</div><div class="range">Legg inn total saldo</div></div>
+    <div class="panelhead"><div class="paneltitle">Oppdater bankroll</div><div class="actions"><button class="secondary" type="button" id="setStart">Sett startroll</button><div class="range">Legg inn total saldo</div></div></div>
     <form id="entryForm"><div class="entrygrid">
       <div class="field"><label for="amount">Bankroll (USD)</label><input id="amount" type="number" min="0" step="0.01" placeholder="F.eks. 125.50" required></div>
       <div class="field"><label for="date">Dato</label><input id="date" type="date" required></div>
@@ -117,6 +117,16 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
       ctx.restore();
     });
   }
+  $('setStart').onclick=()=>{
+    const currentStart=Number((entries.find(x=>x.date==='Start')||{value:START}).value);
+    const input=prompt('Hva skal startrollen være i USD?',currentStart.toFixed(2));
+    if(input===null)return;
+    const value=Number(input);
+    if(input.trim()===''||!Number.isFinite(value)||value<0){alert('Skriv inn et gyldig beløp på 0 eller mer.');return;}
+    const startEntry=entries.find(x=>x.date==='Start');
+    if(startEntry)startEntry.value=value;else entries.push({date:'Start',value});
+    save();render();
+  };
   $('entryForm').addEventListener('submit',e=>{
     e.preventDefault();const value=Number($('amount').value),date=$('date').value;
     if(!date||!Number.isFinite(value)||value<0)return;
@@ -128,7 +138,7 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
     const csv=['date,bankroll_usd',...sorted().map(e=>e.date+','+Number(e.value).toFixed(2))].join('\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='poker-bankroll.csv';a.click();URL.revokeObjectURL(a.href);
   };
-  $('reset').onclick=()=>{if(confirm('Dette sletter hele bankroll-historikken i denne nettleseren. Vil du fortsette?')){entries=[{date:'Start',value:START}];save();render();}};
+  $('reset').onclick=()=>{if(confirm('Dette sletter hele bankroll-historikken i denne nettleseren. Vil du fortsette?')){entries=[{date:'Start',value:Number((entries.find(x=>x.date==='Start')||{value:START}).value)}];save();render();}};
   $('date').value=today();window.addEventListener('resize',()=>draw(sorted()));render();
 })();
 </script>
