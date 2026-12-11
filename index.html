@@ -83,14 +83,47 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
   function draw(data){
     const canvas=$('chart'),ctx=canvas.getContext('2d'),rect=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
     canvas.width=Math.max(1,rect.width*dpr);canvas.height=Math.max(1,rect.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
-    const rotateLabels=data.length>10, angledLabels=data.length>4&&data.length<=10;
-    const w=rect.width,h=rect.height,p={l:55,r:16,t:18,b:rotateLabels?62:angledLabels?52:34},cw=w-p.l-p.r,ch=h-p.t-p.b;
+    const rotateLabels=data.length>8, angledLabels=data.length>3&&data.length<=8;
+    const w=rect.width,h=rect.height,p={l:55,r:16,t:18,b:rotateLabels?88:angledLabels?62:42},cw=w-p.l-p.r,ch=h-p.t-p.b;
     ctx.clearRect(0,0,w,h);
     if(data.length<2)return;
     const vals=data.map(x=>Number(x.value)),lo=Math.min(...vals),hi=Math.max(...vals),pad=Math.max((hi-lo)*.18,2),min=Math.max(0,lo-pad),max=hi+pad;
     const x=i=>p.l+(i/(data.length-1))*cw,y=v=>p.t+(max-v)/(max-min)*ch;
-    ctx.font='11px system-ui';ctx.fillStyle='#8fa1b5';ctx.strokeStyle='#263547';ctx.lineWidth=1;
-    for(let i=0;i<5;i++){const v=min+(max-min)*i/4,yy=y(v);ctx.beginPath();ctx.moveTo(p.l,yy);ctx.lineTo(w-p.r,yy);ctx.stroke();ctx.textAlign='right';ctx.fillText('$'+v.toFixed(0),p.l-9,yy+4);}
+    ctx.font='11px system-ui';ctx.fillStyle='#8fa1b5';ctx.textAlign='right';
+    for(let i=0;i<5;i++){const v=min+(max-min)*i/4,yy=y(v);ctx.fillText('
+    const grad=ctx.createLinearGradient(0,p.t,0,h-p.b);grad.addColorStop(0,'rgba(66,211,146,.38)');grad.addColorStop(1,'rgba(66,211,146,.04)');
+    ctx.beginPath();vals.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.lineTo(x(vals.length-1),h-p.b);ctx.lineTo(x(0),h-p.b);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
+    ctx.beginPath();vals.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.strokeStyle='#42d392';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+    vals.forEach((v,i)=>{ctx.beginPath();ctx.arc(x(i),y(v),3.5,0,Math.PI*2);ctx.fillStyle='#42d392';ctx.fill();});
+    ctx.fillStyle='#8fa1b5';ctx.font='10px system-ui';
+    data.forEach((entry,i)=>{
+      const label=entry.date==='Start'?'Start':new Date(entry.date+'T12:00:00').toLocaleDateString('nb-NO',{day:'2-digit',month:'2-digit',year:'numeric'});
+      const xx=x(i);
+      ctx.strokeStyle='#526579';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(xx,h-p.b+2);ctx.lineTo(xx,h-p.b+6);ctx.stroke();
+      ctx.save();
+      if(rotateLabels){ctx.translate(xx,h-7);ctx.rotate(-Math.PI/2);ctx.textAlign='right';ctx.fillText(label,0,0);}
+      else if(angledLabels){ctx.translate(xx,h-7);ctx.rotate(-Math.PI/4);ctx.textAlign='right';ctx.fillText(label,0,0);}
+      else{ctx.textAlign=i===0?'left':i===data.length-1?'right':'center';ctx.fillText(label,xx,h-9);}
+      ctx.restore();
+    });
+  }
+  $('entryForm').addEventListener('submit',e=>{
+    e.preventDefault();const value=Number($('amount').value),date=$('date').value;
+    if(!date||!Number.isFinite(value)||value<0)return;
+    const existing=entries.findIndex(x=>x.date===date);
+    if(existing>=0)entries[existing].value=value;else entries.push({date,value});
+    save();render();$('amount').value='';
+  });
+  $('export').onclick=()=>{
+    const csv=['date,bankroll_usd',...sorted().map(e=>e.date+','+Number(e.value).toFixed(2))].join('\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='poker-bankroll.csv';a.click();URL.revokeObjectURL(a.href);
+  };
+  $('reset').onclick=()=>{if(confirm('Dette sletter hele bankroll-historikken i denne nettleseren. Vil du fortsette?')){entries=[{date:'Start',value:START}];save();render();}};
+  $('date').value=today();window.addEventListener('resize',()=>draw(sorted()));render();
+})();
+</script>
+</body>
+</html>+v.toFixed(0),p.l-9,yy+4);}
     const grad=ctx.createLinearGradient(0,p.t,0,h-p.b);grad.addColorStop(0,'rgba(66,211,146,.25)');grad.addColorStop(1,'rgba(66,211,146,0)');
     ctx.beginPath();vals.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.lineTo(x(vals.length-1),h-p.b);ctx.lineTo(x(0),h-p.b);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
     ctx.beginPath();vals.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.strokeStyle='#42d392';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
