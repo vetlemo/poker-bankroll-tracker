@@ -28,7 +28,7 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
   </section>
   <section class="panel">
     <div class="panelhead"><div class="paneltitle">Bankroll-utvikling</div><div class="range" id="period">Fra start</div></div>
-    <div class="chartwrap"><canvas id="chart" aria-label="Graf over bankroll over tid"></canvas><div class="chart-tooltip" id="chartTooltip" role="status"></div></div>
+    <div class="chartwrap"><canvas id="chart" aria-label="Graf over bankroll over tid"></canvas><div class="chart-tooltip" id="chartTooltip"></div></div>
   </section>
   <section class="panel">
     <div class="panelhead"><div class="paneltitle">Oppdater bankroll</div><div class="actions"><button class="secondary" type="button" id="setStart">Sett startroll</button><div class="range">Legg inn total saldo</div></div></div>
@@ -192,16 +192,14 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
   const chartCanvas=$('chart'),chartTooltip=$('chartTooltip');
   chartCanvas.addEventListener('pointermove',e=>{
     if(!hoverPoints.length)return;
-    const rect=chartCanvas.getBoundingClientRect(),wrapRect=chartCanvas.parentElement.getBoundingClientRect();
+    const rect=chartCanvas.getBoundingClientRect(),wrap=chartCanvas.parentElement;
     const px=e.clientX-rect.left,py=e.clientY-rect.top;
     let nearest=null,dist=Infinity;
-    hoverPoints.forEach(point=>{const d=Math.hypot(point.x-px,point.y-py);if(d<dist){dist=d;nearest=point;}});
+    for(const point of hoverPoints){const d=Math.hypot(point.x-px,point.y-py);if(d<dist){dist=d;nearest=point;}}
     if(!nearest||dist>24){chartTooltip.style.display='none';chartCanvas.style.cursor='default';return;}
     const entry=nearest.entry;
-    const label=entry.date==='Start'?'Start · '+new Date(startDate+'T12:00:00').toLocaleDateString('nb-NO',{day:'2-digit',month:'2-digit',year:'numeric'}):new Date(entry.date+'T12:00:00').toLocaleDateString('nb-NO',{day:'2-digit',month:'long',year:'numeric'});
-    chartTooltip.innerHTML='';
-    const dateLine=document.createElement('div');dateLine.textContent=label;
-    const amountLine=document.createElement('strong');amountLine.textContent=String.fromCharCode(36)+Number(entry.value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const date=entry.date==='Start'?'Start · '+new Date(startDate+'T12:00:00').toLocaleDateString('nb-NO',{day:'2-digit',month:'2-digit',year:'numeric'}):new Date(entry.date+'T12:00:00').toLocaleDateString('nb-NO',{day:'2-digit',month:'2-digit',year:'numeric'});
+    chartTooltip.textContent=date+'  
     const currentStart=Number((entries.find(x=>x.date==='Start')||{value:START}).value);
     const input=prompt('Hva skal startrollen være i USD?',currentStart.toFixed(2));
     if(input===null)return;
@@ -579,11 +577,9 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
 </script>
 </body>
 </html>+Number(entry.value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-    chartTooltip.append(dateLine,amountLine);
     chartTooltip.style.display='block';
-    const left=Math.max(8,Math.min(wrapRect.width-chartTooltip.offsetWidth-8,nearest.x+14));
-    const top=Math.max(8,Math.min(wrapRect.height-chartTooltip.offsetHeight-8,nearest.y-14-chartTooltip.offsetHeight));
-    chartTooltip.style.left=left+'px';chartTooltip.style.top=top+'px';
+    chartTooltip.style.left=Math.max(8,Math.min(wrap.clientWidth-chartTooltip.offsetWidth-8,nearest.x+14))+'px';
+    chartTooltip.style.top=Math.max(8,nearest.y-chartTooltip.offsetHeight-12)+'px';
     chartCanvas.style.cursor='pointer';
   });
   chartCanvas.addEventListener('pointerleave',()=>{chartTooltip.style.display='none';chartCanvas.style.cursor='default';});
