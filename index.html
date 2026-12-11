@@ -101,7 +101,12 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
     ctx.setTransform(dpr,0,0,dpr,0,0);
     const w=rect.width,h=rect.height,p={l:92,r:28,t:22,b:132},cw=w-p.l-p.r,ch=h-p.t-p.b;
     ctx.clearRect(0,0,w,h);
-    if(data.length<2)return;
+    if(data.length===0)return;
+    const dateText=d=>new Date(d+'T12:00:00').toLocaleDateString('nb-NO',{day:'2-digit',month:'2-digit',year:'numeric'});
+    if(data.length===1){
+      const value=Number(data[0].value),label=data[0].date==='Start'?'Start · '+dateText(startDate):dateText(data[0].date);
+      ctx.font='11px system-ui';ctx.fillStyle='#8fa1b5';ctx.textAlign='right';ctx.textBaseline='middle';
+      ctx.fillText('
     const vals=data.map(x=>Number(x.value));
     const lo=Math.min(...vals),hi=Math.max(...vals);
     const pad=Math.max((hi-lo)*.18,2),min=Math.max(0,lo-pad),max=hi+pad;
@@ -200,7 +205,237 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
     const csv=['date,bankroll_usd',...sorted().map(e=>e.date+','+Number(e.value).toFixed(2))].join('\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='poker-bankroll.csv';a.click();URL.revokeObjectURL(a.href);
   };
+  $('reset').onclick=()=>{if(confirm('Dette sletter hele bankroll-historikken i denne nettleseren. Vil du fortsette?')){startDate=today();localStorage.setItem(START_DATE_KEY,startDate);entries=[{date:'Start',value:Number((entries.find(x=>x.date==='Start')||{value:START}).value)}];save();render();}};
+  $('date').value=today();window.addEventListener('resize',()=>render());render();
+})();
+</script>
+</body>
+</html>+v.toFixed(0),p.l-9,yy+4);}
+    const grad=ctx.createLinearGradient(0,p.t,0,h-p.b);grad.addColorStop(0,'rgba(66,211,146,.25)');grad.addColorStop(1,'rgba(66,211,146,0)');
+    ctx.beginPath();vals.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.lineTo(x(vals.length-1),h-p.b);ctx.lineTo(x(0),h-p.b);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
+    ctx.beginPath();vals.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.strokeStyle='#42d392';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+    vals.forEach((v,i)=>{ctx.beginPath();ctx.arc(x(i),y(v),3.5,0,Math.PI*2);ctx.fillStyle='#42d392';ctx.fill();});
+    ctx.fillStyle='#8fa1b5';ctx.font='10px system-ui';
+    data.forEach((entry,i)=>{
+      const label=entry.date==='Start'?'Start':new Date(entry.date+'T12:00:00').toLocaleDateString('nb-NO',{day:'2-digit',month:'2-digit'});
+      const xx=x(i);
+      ctx.strokeStyle='#526579';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(xx,h-p.b+2);ctx.lineTo(xx,h-p.b+6);ctx.stroke();
+      ctx.save();
+      if(rotateLabels){ctx.translate(xx,h-7);ctx.rotate(-Math.PI/2);ctx.textAlign='right';ctx.fillText(label,0,0);}
+      else if(angledLabels){ctx.translate(xx,h-7);ctx.rotate(-Math.PI/4);ctx.textAlign='right';ctx.fillText(label,0,0);}
+      else{ctx.textAlign=i===0?'left':i===data.length-1?'right':'center';ctx.fillText(label,xx,h-9);}
+      ctx.restore();
+    });
+  }
+  $('entryForm').addEventListener('submit',e=>{
+    e.preventDefault();const value=Number($('amount').value),date=$('date').value;
+    if(!date||!Number.isFinite(value)||value<0)return;
+    const existing=entries.findIndex(x=>x.date===date);
+    if(existing>=0)entries[existing].value=value;else entries.push({date,value});
+    save();render();$('amount').value='';
+  });
+  $('export').onclick=()=>{
+    const csv=['date,bankroll_usd',...sorted().map(e=>e.date+','+Number(e.value).toFixed(2))].join('\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='poker-bankroll.csv';a.click();URL.revokeObjectURL(a.href);
+  };
+  $('reset').onclick=()=>{if(confirm('Dette sletter hele bankroll-historikken i denne nettleseren. Vil du fortsette?')){entries=[{date:'Start',value:START}];save();render();}};
+  $('date').value=today();window.addEventListener('resize',()=>draw(sorted()));render();
+})();
+</script>
+</body>
+</html>+Math.round(value).toLocaleString('en-US');
+      ctx.fillText(label,p.l-12,yy);
+      ctx.strokeStyle='rgba(143,161,181,.55)';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(p.l-5,yy);ctx.lineTo(p.l-1,yy);ctx.stroke();
+    }
+    ctx.textBaseline='alphabetic';
+    // Background gridlines removed for a cleaner chart.
+    // Catmull-Rom style cubic curves smooth the line while preserving every data point.
+    const traceSmooth=()=>{
+      ctx.beginPath();ctx.moveTo(x(0),y(vals[0]));
+      for(let i=0;i<vals.length-1;i++){
+        const x0=x(Math.max(0,i-1)),y0=y(vals[Math.max(0,i-1)]);
+        const x1=x(i),y1=y(vals[i]),x2=x(i+1),y2=y(vals[i+1]);
+        const x3=x(Math.min(vals.length-1,i+2)),y3=y(vals[Math.min(vals.length-1,i+2)]);
+        ctx.bezierCurveTo(x1+(x2-x0)/6,y1+(y2-y0)/6,x2-(x3-x1)/6,y2-(y3-y1)/6,x2,y2);
+      }
+    };
+    const grad=ctx.createLinearGradient(0,p.t,0,h-p.b);grad.addColorStop(0,'rgba(66,211,146,.38)');grad.addColorStop(1,'rgba(66,211,146,.04)');
+    traceSmooth();ctx.lineTo(x(vals.length-1),h-p.b);ctx.lineTo(x(0),h-p.b);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
+    traceSmooth();ctx.strokeStyle='#42d392';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+    vals.forEach((v,i)=>{ctx.beginPath();ctx.arc(x(i),y(v),3.5,0,Math.PI*2);ctx.fillStyle='#42d392';ctx.fill();});
+    ctx.fillStyle='#8fa1b5';ctx.font='10px system-ui';
+    data.forEach((entry,i)=>{
+      const label=entry.date==='Start'?'Start':new Date(entry.date+'T12:00:00').toLocaleDateString('nb-NO',{day:'2-digit',month:'2-digit',year:'numeric'});
+      const xx=x(i);
+      ctx.strokeStyle='#526579';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(xx,h-p.b+2);ctx.lineTo(xx,h-p.b+6);ctx.stroke();
+      ctx.save();
+      ctx.textAlign=i===0?'left':i===data.length-1?'right':'center';ctx.fillText(label,xx,h-12);
+      ctx.restore();
+    });
+  }
+  $('setStart').onclick=()=>{
+    const currentStart=Number((entries.find(x=>x.date==='Start')||{value:START}).value);
+    const input=prompt('Hva skal startrollen være i USD?',currentStart.toFixed(2));
+    if(input===null)return;
+    const value=Number(input);
+    if(input.trim()===''||!Number.isFinite(value)||value<0){alert('Skriv inn et gyldig beløp på 0 eller mer.');return;}
+    const startEntry=entries.find(x=>x.date==='Start');
+    if(startEntry)startEntry.value=value;else entries.push({date:'Start',value});
+    save();render();
+  };
+  $('entryForm').addEventListener('submit',e=>{
+    e.preventDefault();const value=Number($('amount').value),date=$('date').value;
+    if(!date||!Number.isFinite(value)||value<0)return;
+    entries.push({date,value});
+    save();render();$('amount').value='';
+  });
+  $('export').onclick=()=>{
+    const csv=['date,bankroll_usd',...sorted().map(e=>e.date+','+Number(e.value).toFixed(2))].join('\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='poker-bankroll.csv';a.click();URL.revokeObjectURL(a.href);
+  };
   $('reset').onclick=()=>{if(confirm('Dette sletter hele bankroll-historikken i denne nettleseren. Vil du fortsette?')){entries=[{date:'Start',value:Number((entries.find(x=>x.date==='Start')||{value:START}).value)}];save();render();}};
+  $('date').value=today();window.addEventListener('resize',()=>draw(sorted()));render();
+})();
+</script>
+</body>
+</html>+v.toFixed(0),p.l-9,yy+4);}
+    const grad=ctx.createLinearGradient(0,p.t,0,h-p.b);grad.addColorStop(0,'rgba(66,211,146,.25)');grad.addColorStop(1,'rgba(66,211,146,0)');
+    ctx.beginPath();vals.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.lineTo(x(vals.length-1),h-p.b);ctx.lineTo(x(0),h-p.b);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
+    ctx.beginPath();vals.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.strokeStyle='#42d392';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+    vals.forEach((v,i)=>{ctx.beginPath();ctx.arc(x(i),y(v),3.5,0,Math.PI*2);ctx.fillStyle='#42d392';ctx.fill();});
+    ctx.fillStyle='#8fa1b5';ctx.font='10px system-ui';
+    data.forEach((entry,i)=>{
+      const label=entry.date==='Start'?'Start':new Date(entry.date+'T12:00:00').toLocaleDateString('nb-NO',{day:'2-digit',month:'2-digit'});
+      const xx=x(i);
+      ctx.strokeStyle='#526579';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(xx,h-p.b+2);ctx.lineTo(xx,h-p.b+6);ctx.stroke();
+      ctx.save();
+      if(rotateLabels){ctx.translate(xx,h-7);ctx.rotate(-Math.PI/2);ctx.textAlign='right';ctx.fillText(label,0,0);}
+      else if(angledLabels){ctx.translate(xx,h-7);ctx.rotate(-Math.PI/4);ctx.textAlign='right';ctx.fillText(label,0,0);}
+      else{ctx.textAlign=i===0?'left':i===data.length-1?'right':'center';ctx.fillText(label,xx,h-9);}
+      ctx.restore();
+    });
+  }
+  $('entryForm').addEventListener('submit',e=>{
+    e.preventDefault();const value=Number($('amount').value),date=$('date').value;
+    if(!date||!Number.isFinite(value)||value<0)return;
+    const existing=entries.findIndex(x=>x.date===date);
+    if(existing>=0)entries[existing].value=value;else entries.push({date,value});
+    save();render();$('amount').value='';
+  });
+  $('export').onclick=()=>{
+    const csv=['date,bankroll_usd',...sorted().map(e=>e.date+','+Number(e.value).toFixed(2))].join('\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='poker-bankroll.csv';a.click();URL.revokeObjectURL(a.href);
+  };
+  $('reset').onclick=()=>{if(confirm('Dette sletter hele bankroll-historikken i denne nettleseren. Vil du fortsette?')){entries=[{date:'Start',value:START}];save();render();}};
+  $('date').value=today();window.addEventListener('resize',()=>draw(sorted()));render();
+})();
+</script>
+</body>
+</html>+Math.round(value).toLocaleString('en-US'),p.l-12,h-p.b);
+      ctx.textBaseline='alphabetic';ctx.textAlign='left';ctx.fillText(label,p.l,h-48);
+      ctx.beginPath();ctx.arc(p.l,h-p.b,3.5,0,Math.PI*2);ctx.fillStyle='#42d392';ctx.fill();
+      return;
+    }
+    const vals=data.map(x=>Number(x.value));
+    const lo=Math.min(...vals),hi=Math.max(...vals);
+    const pad=Math.max((hi-lo)*.18,2),min=Math.max(0,lo-pad),max=hi+pad;
+    const x=i=>p.l+(i/(data.length-1))*cw;
+    const y=v=>p.t+(max-v)/(max-min)*ch;
+
+    // Y-axis labels show the bankroll scale without adding background gridlines.
+    ctx.font='11px system-ui';
+    ctx.fillStyle='#8fa1b5';
+    ctx.textAlign='right';
+    ctx.textBaseline='middle';
+    for(let tick=0;tick<=4;tick++){
+      const value=max-(max-min)*(tick/4);
+      const yy=y(value);
+      ctx.fillText('$'+Math.round(value).toLocaleString('en-US'),p.l-12,yy);
+      ctx.strokeStyle='#526579';
+      ctx.lineWidth=1;
+      ctx.beginPath();
+      ctx.moveTo(p.l-5,yy);
+      ctx.lineTo(p.l-1,yy);
+      ctx.stroke();
+    }
+    ctx.textBaseline='alphabetic';
+
+    const traceSmooth=()=>{
+      ctx.beginPath();
+      ctx.moveTo(x(0),y(vals[0]));
+      for(let i=0;i<vals.length-1;i++){
+        const x0=x(Math.max(0,i-1)),y0=y(vals[Math.max(0,i-1)]);
+        const x1=x(i),y1=y(vals[i]),x2=x(i+1),y2=y(vals[i+1]);
+        const x3=x(Math.min(vals.length-1,i+2)),y3=y(vals[Math.min(vals.length-1,i+2)]);
+        ctx.bezierCurveTo(
+          x1+(x2-x0)/6,y1+(y2-y0)/6,
+          x2-(x3-x1)/6,y2-(y3-y1)/6,
+          x2,y2
+        );
+      }
+    };
+
+    const grad=ctx.createLinearGradient(0,p.t,0,h-p.b);
+    grad.addColorStop(0,'rgba(66,211,146,.38)');
+    grad.addColorStop(1,'rgba(66,211,146,.04)');
+    traceSmooth();
+    ctx.lineTo(x(vals.length-1),h-p.b);
+    ctx.lineTo(x(0),h-p.b);
+    ctx.closePath();
+    ctx.fillStyle=grad;
+    ctx.fill();
+
+    traceSmooth();
+    ctx.strokeStyle='#42d392';
+    ctx.lineWidth=2.5;
+    ctx.lineJoin='round';
+    ctx.lineCap='round';
+    ctx.stroke();
+
+    vals.forEach((v,i)=>{
+      ctx.beginPath();
+      ctx.arc(x(i),y(v),3.5,0,Math.PI*2);
+      ctx.fillStyle='#42d392';
+      ctx.fill();
+    });
+
+    ctx.fillStyle='#8fa1b5';
+    ctx.font='10px system-ui';
+    data.forEach((entry,i)=>{
+      const label=entry.date==='Start'?'Start · '+new Date(startDate+'T12:00:00').toLocaleDateString('nb-NO',{day:'2-digit',month:'2-digit',year:'numeric'}):new Date(entry.date+'T12:00:00').toLocaleDateString('nb-NO',{day:'2-digit',month:'2-digit',year:'numeric'});
+      const xx=x(i);
+      ctx.strokeStyle='#526579';
+      ctx.lineWidth=1;
+      ctx.beginPath();
+      ctx.moveTo(xx,h-p.b+2);
+      ctx.lineTo(xx,h-p.b+6);
+      ctx.stroke();
+      ctx.textAlign=i===0?'left':i===data.length-1?'right':'center';
+      ctx.fillText(label,xx,h-48);
+    });
+  }
+  $('setStart').onclick=()=>{
+    const currentStart=Number((entries.find(x=>x.date==='Start')||{value:START}).value);
+    const input=prompt('Hva skal startrollen være i USD?',currentStart.toFixed(2));
+    if(input===null)return;
+    const value=Number(input);
+    if(input.trim()===''||!Number.isFinite(value)||value<0){alert('Skriv inn et gyldig beløp på 0 eller mer.');return;}
+    const startEntry=entries.find(x=>x.date==='Start');
+    if(startEntry)startEntry.value=value;else entries.push({date:'Start',value});
+    save();render();
+  };
+  $('entryForm').addEventListener('submit',e=>{
+    e.preventDefault();const value=Number($('amount').value),date=$('date').value;
+    if(!date||!Number.isFinite(value)||value<0)return;
+    entries.push({date,value});
+    save();render();$('amount').value='';
+  });
+  $('export').onclick=()=>{
+    const csv=['date,bankroll_usd',...sorted().map(e=>e.date+','+Number(e.value).toFixed(2))].join('\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='poker-bankroll.csv';a.click();URL.revokeObjectURL(a.href);
+  };
+  $('reset').onclick=()=>{if(confirm('Dette sletter hele bankroll-historikken i denne nettleseren. Vil du fortsette?')){startDate=today();localStorage.setItem(START_DATE_KEY,startDate);entries=[{date:'Start',value:Number((entries.find(x=>x.date==='Start')||{value:START}).value)}];save();render();}};
   $('date').value=today();window.addEventListener('resize',()=>render());render();
 })();
 </script>
