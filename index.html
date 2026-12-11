@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Poker Bankroll Tracker</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1018;--panel:#121b27;--panel2:#172333;--line:#263547;--muted:#8fa1b5;--text:#edf4fb;--green:#42d392;--red:#ff6b78;--blue:#72a9ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#1d3442 0%,var(--bg) 55%);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:28px}.brand{display:flex;align-items:center;gap:12px}.mark{width:42px;height:42px;border-radius:13px;background:#173c34;color:var(--green);display:grid;place-items:center;font-size:23px}.eyebrow{color:var(--green);font-size:11px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}.title{font-size:25px;font-weight:750;letter-spacing:-.7px}.sub{color:var(--muted);font-size:13px}.pill{border:1px solid var(--line);border-radius:99px;padding:7px 12px;color:var(--muted);font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px}.card,.panel{background:linear-gradient(145deg,#152130,#101823);border:1px solid var(--line);border-radius:17px}.card{padding:19px 20px}.label{color:var(--muted);font-size:12px;font-weight:600}.value{font-size:29px;font-weight:760;letter-spacing:-1px;margin-top:7px;font-variant-numeric:tabular-nums}.positive{color:var(--green)}.negative{color:var(--red)}.panel{padding:22px;margin-bottom:16px}.panelhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px}.paneltitle{font-weight:700;font-size:16px}.range{font-size:12px;color:var(--muted)}
+.chartwrap{height:285px;position:relative}canvas{width:100%;height:100%;display:block}.chart-empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);pointer-events:none;text-align:center}
+.entrygrid{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}.field label{display:block;color:var(--muted);font-size:12px;margin:0 0 7px}.field input{width:100%;background:#0b131d;border:1px solid var(--line);border-radius:10px;padding:12px 13px;color:var(--text);font:inherit;outline:none}.field input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #72a9ff20}button{border:0;border-radius:10px;padding:12px 17px;background:var(--green);color:#062117;font-weight:800;font:inherit;cursor:pointer}button:hover{filter:brightness(1.08)}button.secondary{background:#1d2b3b;color:#c9d7e5;border:1px solid var(--line);font-size:12px;padding:9px 12px}button.danger{color:var(--red)}
+.hint{color:var(--muted);font-size:12px;margin-top:12px}.history{width:100%;border-collapse:collapse}.history th{text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.7px;font-weight:700;padding:0 10px 11px}.history td{padding:12px 10px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.history td:last-child,.history th:last-child{text-align:right}.delta{font-weight:650}.empty{text-align:center;color:var(--muted);padding:25px 10px!important}.actions{display:flex;gap:8px;flex-wrap:wrap}.foot{color:#728398;font-size:11px;text-align:center;margin-top:22px}
+@media(max-width:650px){main{padding:25px 14px}.stats{grid-template-columns:1fr 1fr}.stats .card:last-child{grid-column:span 2}.value{font-size:25px}.entrygrid{grid-template-columns:1fr 1fr}.entrygrid button{grid-column:span 2}.panel{padding:17px}.chartwrap{height:235px}.top{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div class="brand"><div class="mark">♠</div><div><div class="eyebrow">Poker session log</div><div class="title">Bankroll Tracker</div><div class="sub">Følg utviklingen i pokerøkonomien din.</div></div></div>
+    <div class="pill">USD · Lokal lagring</div>
+  </header>
+  <section class="stats">
+    <div class="card"><div class="label">Nåværende bankroll</div><div class="value" id="current">$109.00</div><div class="sub" id="latest">Startbankroll</div></div>
+    <div class="card"><div class="label">Total gevinst / tap</div><div class="value positive" id="profit">+$0.00</div><div class="sub" id="profitPct">+0.00% fra start</div></div>
+    <div class="card"><div class="label">Beste bankroll</div><div class="value" id="best">$109.00</div><div class="sub">Høyeste registrerte verdi</div></div>
+  </section>
+  <section class="panel">
+    <div class="panelhead"><div class="paneltitle">Bankroll-utvikling</div><div class="range" id="period">Fra start</div></div>
+    <div class="chartwrap"><canvas id="chart" aria-label="Graf over bankroll over tid"></canvas><div class="chart-empty" id="chartEmpty" hidden>Legg inn din første oppdatering for å se utviklingen her.</div></div>
+  </section>
+  <section class="panel">
+    <div class="panelhead"><div class="paneltitle">Oppdater bankroll</div><div class="range">Legg inn total saldo</div></div>
+    <form id="entryForm"><div class="entrygrid">
+      <div class="field"><label for="amount">Bankroll (USD)</label><input id="amount" type="number" min="0" step="0.01" placeholder="F.eks. 125.50" required></div>
+      <div class="field"><label for="date">Dato</label><input id="date" type="date" required></div>
+      <button type="submit">Lagre verdi ↗</button>
+    </div></form>
+    <div class="hint">Hvis du registrerer flere ganger på samme dato, oppdateres dagens verdi i stedet for å lage en ekstra rad.</div>
+  </section>
+  <section class="panel">
+    <div class="panelhead"><div class="paneltitle">Historikk</div><div class="actions"><button class="secondary" id="export">Eksporter CSV</button><button class="secondary danger" id="reset">Nullstill</button></div></div>
+    <table class="history"><thead><tr><th>Dato</th><th>Bankroll</th><th>Endring</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+  </section>
+  <div class="foot">Dataene lagres kun i denne nettleseren på denne enheten. Eksporter CSV som sikkerhetskopi.</div>
+</main>
+<script>
+(() => {
+  const KEY='poker-bankroll-tracker-v1', START=109;
+  const $=id=>document.getElementById(id);
+  const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+  let entries;
+  try { entries=JSON.parse(localStorage.getItem(KEY)) || [{date:'Start',value:START}]; } catch { entries=[{date:'Start',value:START}]; }
+  if(!Array.isArray(entries)||!entries.length) entries=[{date:'Start',value:START}];
+  const money=n=>'$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const signed=n=>(n>=0?'+':'−')+money(Math.abs(n));
+  const save=()=>localStorage.setItem(KEY,JSON.stringify(entries));
+  const sorted=()=>entries.slice().sort((a,b)=>a.date==='Start'?-1:b.date==='Start'?1:a.date.localeCompare(b.date));
+  function render(){
+    const data=sorted(), first=Number(data[0].value), last=Number(data[data.length-1].value), max=Math.max(...data.map(x=>Number(x.value)));
+    const change=last-first, pct=first?change/first*100:0;
+    $('current').textContent=money(last); $('profit').textContent=signed(change);
+    $('profit').className='value '+(change<0?'negative':'positive');
+    $('profitPct').textContent=(pct>=0?'+':'')+pct.toFixed(2)+'% fra start';
+    $('best').textContent=money(max);
+    $('latest').textContent=data.length===1?'Startbankroll':'Sist oppdatert '+data[data.length-1].date;
+    $('period').textContent=data.length>1?data[1].date+' – '+data[data.length-1].date:'Fra start';
+    const tbody=$('rows');tbody.innerHTML='';
+    if(data.length===1){const tr=document.createElement('tr');tr.innerHTML='<td colspan="4" class="empty">Ingen oppdateringer ennå – legg inn dagens bankroll ovenfor.</td>';tbody.appendChild(tr);}
+    data.slice().reverse().forEach((e,revIndex)=>{
+      const idx=data.length-1-revIndex, prev=idx>0?Number(data[idx-1].value):Number(e.value), diff=Number(e.value)-prev;
+      const tr=document.createElement('tr');
+      const date=document.createElement('td');date.textContent=e.date==='Start'?'Start':new Date(e.date+'T12:00:00').toLocaleDateString('nb-NO',{day:'2-digit',month:'short',year:'numeric'});
+      const val=document.createElement('td');val.textContent=money(e.value);
+      const delta=document.createElement('td');delta.className='delta '+(diff<0?'negative':'positive');delta.textContent=e.date==='Start'?'—':signed(diff);
+      const action=document.createElement('td');
+      if(e.date!=='Start'){const del=document.createElement('button');del.className='secondary danger';del.textContent='Slett';del.setAttribute('aria-label','Slett '+e.date);del.onclick=()=>{entries=entries.filter(x=>x.date!==e.date);save();render();};action.appendChild(del);}
+      tr.append(date,val,delta,action);tbody.appendChild(tr);
+    });
+    draw(data);
+  }
+  function draw(data){
+    const canvas=$('chart'),ctx=canvas.getContext('2d'),rect=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+    canvas.width=Math.max(1,rect.width*dpr);canvas.height=Math.max(1,rect.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+    const w=rect.width,h=rect.height,p={l:55,r:16,t:18,b:34},cw=w-p.l-p.r,ch=h-p.t-p.b;
+    ctx.clearRect(0,0,w,h);
+    if(data.length<2){$('chartEmpty').hidden=false;return;}$('chartEmpty').hidden=true;
+    const vals=data.map(x=>Number(x.value)),lo=Math.min(...vals),hi=Math.max(...vals),pad=Math.max((hi-lo)*.18,2),min=Math.max(0,lo-pad),max=hi+pad;
+    const x=i=>p.l+(i/(data.length-1))*cw,y=v=>p.t+(max-v)/(max-min)*ch;
+    ctx.font='11px system-ui';ctx.fillStyle='#8fa1b5';ctx.strokeStyle='#263547';ctx.lineWidth=1;
+    for(let i=0;i<5;i++){const v=min+(max-min)*i/4,yy=y(v);ctx.beginPath();ctx.moveTo(p.l,yy);ctx.lineTo(w-p.r,yy);ctx.stroke();ctx.textAlign='right';ctx.fillText('$'+v.toFixed(0),p.l-9,yy+4);}
+    const grad=ctx.createLinearGradient(0,p.t,0,h-p.b);grad.addColorStop(0,'rgba(66,211,146,.25)');grad.addColorStop(1,'rgba(66,211,146,0)');
+    ctx.beginPath();vals.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.lineTo(x(vals.length-1),h-p.b);ctx.lineTo(x(0),h-p.b);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
+    ctx.beginPath();vals.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.strokeStyle='#42d392';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+    vals.forEach((v,i)=>{ctx.beginPath();ctx.arc(x(i),y(v),3.5,0,Math.PI*2);ctx.fillStyle='#42d392';ctx.fill();});
+    ctx.fillStyle='#8fa1b5';ctx.textAlign='left';ctx.fillText(data[0].date==='Start'?'Start':data[0].date,p.l,h-9);
+    ctx.textAlign='right';ctx.fillText(data[data.length-1].date,w-p.r,h-9);
+  }
+  $('entryForm').addEventListener('submit',e=>{
+    e.preventDefault();const value=Number($('amount').value),date=$('date').value;
+    if(!date||!Number.isFinite(value)||value<0)return;
+    const existing=entries.findIndex(x=>x.date===date);
+    if(existing>=0)entries[existing].value=value;else entries.push({date,value});
+    save();render();$('amount').value='';
+  });
+  $('export').onclick=()=>{
+    const csv=['date,bankroll_usd',...sorted().map(e=>e.date+','+Number(e.value).toFixed(2))].join('\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='poker-bankroll.csv';a.click();URL.revokeObjectURL(a.href);
+  };
+  $('reset').onclick=()=>{if(confirm('Dette sletter hele bankroll-historikken i denne nettleseren. Vil du fortsette?')){entries=[{date:'Start',value:START}];save();render();}};
+  $('date').value=today();window.addEventListener('resize',()=>draw(sorted()));render();
+})();
+</script>
+</body>
+</html>
