@@ -90,7 +90,7 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
     const vals=data.map(x=>Number(x.value)),lo=Math.min(...vals),hi=Math.max(...vals),pad=Math.max((hi-lo)*.18,2),min=Math.max(0,lo-pad),max=hi+pad;
     const x=i=>p.l+(i/(data.length-1))*cw,y=v=>p.t+(max-v)/(max-min)*ch;
     ctx.font='11px system-ui';ctx.fillStyle='#8fa1b5';ctx.textAlign='right';
-    for(let i=0;i<5;i++){const v=min+(max-min)*i/4,yy=y(v);ctx.fillText('
+    // Background gridlines removed for a cleaner chart.
     const grad=ctx.createLinearGradient(0,p.t,0,h-p.b);grad.addColorStop(0,'rgba(66,211,146,.38)');grad.addColorStop(1,'rgba(66,211,146,.04)');
     ctx.beginPath();vals.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.lineTo(x(vals.length-1),h-p.b);ctx.lineTo(x(0),h-p.b);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
     ctx.beginPath();vals.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.strokeStyle='#42d392';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
