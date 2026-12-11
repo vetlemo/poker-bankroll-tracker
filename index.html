@@ -91,9 +91,19 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
     const x=i=>p.l+(i/(data.length-1))*cw,y=v=>p.t+(max-v)/(max-min)*ch;
     ctx.font='11px system-ui';ctx.fillStyle='#8fa1b5';ctx.textAlign='right';
     // Background gridlines removed for a cleaner chart.
+    // Catmull-Rom style cubic curves smooth the line while preserving every data point.
+    const traceSmooth=()=>{
+      ctx.beginPath();ctx.moveTo(x(0),y(vals[0]));
+      for(let i=0;i<vals.length-1;i++){
+        const x0=x(Math.max(0,i-1)),y0=y(vals[Math.max(0,i-1)]);
+        const x1=x(i),y1=y(vals[i]),x2=x(i+1),y2=y(vals[i+1]);
+        const x3=x(Math.min(vals.length-1,i+2)),y3=y(vals[Math.min(vals.length-1,i+2)]);
+        ctx.bezierCurveTo(x1+(x2-x0)/6,y1+(y2-y0)/6,x2-(x3-x1)/6,y2-(y3-y1)/6,x2,y2);
+      }
+    };
     const grad=ctx.createLinearGradient(0,p.t,0,h-p.b);grad.addColorStop(0,'rgba(66,211,146,.38)');grad.addColorStop(1,'rgba(66,211,146,.04)');
-    ctx.beginPath();vals.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.lineTo(x(vals.length-1),h-p.b);ctx.lineTo(x(0),h-p.b);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
-    ctx.beginPath();vals.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.strokeStyle='#42d392';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+    traceSmooth();ctx.lineTo(x(vals.length-1),h-p.b);ctx.lineTo(x(0),h-p.b);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
+    traceSmooth();ctx.strokeStyle='#42d392';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
     vals.forEach((v,i)=>{ctx.beginPath();ctx.arc(x(i),y(v),3.5,0,Math.PI*2);ctx.fillStyle='#42d392';ctx.fill();});
     ctx.fillStyle='#8fa1b5';ctx.font='10px system-ui';
     data.forEach((entry,i)=>{
