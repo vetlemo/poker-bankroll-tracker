@@ -33,9 +33,9 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
     <div class="hint" id="cloudMessage" role="status">Eksisterende lokal historikk beholdes og overføres når du logger inn første gang.</div>
   </section>
   <section class="stats">
-    <div class="card"><div class="label">Nåværende bankroll</div><div class="value" id="current">$109.00</div><div class="sub" id="latest">Startbankroll</div></div>
+    <div class="card"><div class="label">Nåværende bankroll</div><div class="value" id="current">$0.00</div><div class="sub" id="latest">Startbankroll</div></div>
     <div class="card"><div class="label">Total gevinst / tap</div><div class="value positive" id="profit">+$0.00</div><div class="sub" id="profitPct">+0.00% fra start</div></div>
-    <div class="card"><div class="label">Beste bankroll</div><div class="value" id="best">$109.00</div><div class="sub">Høyeste registrerte verdi</div></div>
+    <div class="card"><div class="label">Beste bankroll</div><div class="value" id="best">$0.00</div><div class="sub">Høyeste registrerte verdi</div></div>
   </section>
   <section class="panel">
     <div class="panelhead"><div class="paneltitle">Bankroll-utvikling</div><div class="range" id="period">Fra start</div></div>
@@ -63,7 +63,7 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
   const SUPABASE_KEY='sb_publishable_lWxXgEuB9SV8fht0bs5xnw_j2pNbQOg';
   const cloud=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-  const KEY='poker-bankroll-tracker-v1', START=109;
+  const KEY='poker-bankroll-tracker-v1', START=0;
   const $=id=>document.getElementById(id);
   let cloudUser=null, cloudBusy=false;
   const authMessage=(message)=>$('cloudMessage').textContent=message;
