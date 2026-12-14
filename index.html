@@ -64,6 +64,7 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
   const cloud=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
   const KEY='poker-bankroll-tracker-v1', START=109;
+  const $=id=>document.getElementById(id);
   let cloudUser=null, cloudBusy=false;
   const authMessage=(message)=>$('cloudMessage').textContent=message;
   const setAuthUI=(user)=>{
@@ -182,7 +183,6 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
     if(error){authMessage('Kunne ikke kontrollere innlogging: '+error.message);return;}
     if(data.session?.user)loadCloudData(data.session.user);else setAuthUI(null);
   });
-  const $=id=>document.getElementById(id);
   const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
   let entries;
   try { entries=JSON.parse(localStorage.getItem(KEY)) || [{date:'Start',value:START}]; } catch { entries=[{date:'Start',value:START}]; }
