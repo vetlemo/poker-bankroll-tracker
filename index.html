@@ -94,9 +94,9 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
         const localSessions=localEntries.filter(x=>x.date!=='Start');
         for(let i=0;i<localSessions.length;i++){
           const e=localSessions[i];
-          const result=await cloud.from('bankroll_sessions').upsert({
+          const result=await cloud.from('bankroll_sessions').insert({
             user_id:user.id,entry_date:e.date,amount:Number(e.value),legacy_id:'local-'+i+'-'+e.date+'-'+Number(e.value).toFixed(2)
-          },{onConflict:'user_id,legacy_id'});
+          });
           if(result.error)throw result.error;
         }
         entries=[{date:'Start',value:Number(localStart)},...localSessions];
