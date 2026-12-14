@@ -21,6 +21,17 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
     <div class="brand"><div class="mark">♠</div><div><div class="eyebrow">Poker session log</div><div class="title">Bankroll Tracker</div><div class="sub">Følg utviklingen i pokerøkonomien din.</div></div></div>
     <div class="pill">USD · Lokal lagring</div>
   </header>
+  <section class="panel" id="authPanel">
+    <div class="panelhead"><div><div class="paneltitle">Synkroniser bankroll</div><div class="sub" id="authStatus">Logg inn eller opprett konto for å bruke samme bankroll på flere enheter.</div></div><div class="pill" id="authState">Ikke innlogget</div></div>
+    <form id="authForm"><div class="entrygrid">
+      <div class="field"><label for="authEmail">E-post</label><input id="authEmail" type="email" autocomplete="email" placeholder="deg@eksempel.no" required></div>
+      <div class="field"><label for="authPassword">Passord</label><input id="authPassword" type="password" autocomplete="current-password" minlength="6" placeholder="Minst 6 tegn" required></div>
+      <button type="submit" id="loginButton">Logg inn</button>
+      <button type="button" class="secondary" id="signupButton">Opprett konto</button>
+    </div></form>
+    <div class="actions" id="signedInActions" style="display:none"><span class="sub" id="signedInEmail"></span><button class="secondary" type="button" id="logoutButton">Logg ut</button></div>
+    <div class="hint" id="cloudMessage" role="status">Eksisterende lokal historikk beholdes og overføres når du logger inn første gang.</div>
+  </section>
   <section class="stats">
     <div class="card"><div class="label">Nåværende bankroll</div><div class="value" id="current">$109.00</div><div class="sub" id="latest">Startbankroll</div></div>
     <div class="card"><div class="label">Total gevinst / tap</div><div class="value positive" id="profit">+$0.00</div><div class="sub" id="profitPct">+0.00% fra start</div></div>
@@ -43,11 +54,134 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
     <div class="panelhead"><div class="paneltitle">Historikk</div><div class="actions"><button class="secondary" id="export">Eksporter CSV</button><button class="secondary danger" id="reset">Nullstill</button></div></div>
     <table class="history"><thead><tr><th>Dato</th><th>Bankroll</th><th>Endring</th><th></th></tr></thead><tbody id="rows"></tbody></table>
   </section>
-  <div class="foot">Dataene lagres kun i denne nettleseren på denne enheten. Eksporter CSV som sikkerhetskopi.</div>
+  <div class="foot">Bankroll lagres lokalt når du ikke er innlogget. Med konto synkroniseres dataene på tvers av enheter. Eksporter CSV som ekstra sikkerhetskopi.</div>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0"></script>
 <script>
 (() => {
+  const SUPABASE_URL='https://llcoekkndjoyafkzvrhk.supabase.co';
+  const SUPABASE_KEY='sb_publishable_lWxXgEuB9SV8fht0bs5xnw_j2pNbQOg';
+  const cloud=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
   const KEY='poker-bankroll-tracker-v1', START=109;
+  let cloudUser=null, cloudBusy=false;
+  const authMessage=(message)=>$('cloudMessage').textContent=message;
+  const setAuthUI=(user)=>{
+    $('authState').textContent=user?'Synkronisert konto':'Ikke innlogget';
+    $('authStatus').textContent=user?'Bankroll-dataene dine lagres på kontoen din og kan åpnes fra andre enheter.':'Logg inn eller opprett konto for å bruke samme bankroll på flere enheter.';
+    $('authForm').style.display=user?'none':'grid';
+    $('signedInActions').style.display=user?'flex':'none';
+    $('signedInEmail').textContent=user?.email||'';
+    document.querySelector('.top .pill').textContent=user?'USD · Skysynkronisering':'USD · Lokal lagring';
+  };
+  const localBackup=()=>localStorage.setItem(KEY,JSON.stringify(entries));
+  async function loadCloudData(user){
+    if(cloudBusy)return;
+    cloudBusy=true;
+    try{
+      const [settingsResult,sessionsResult]=await Promise.all([
+        cloud.from('bankroll_settings').select('*').eq('user_id',user.id).maybeSingle(),
+        cloud.from('bankroll_sessions').select('*').eq('user_id',user.id).order('entry_date',{ascending:true}).order('created_at',{ascending:true}).order('id',{ascending:true})
+      ]);
+      if(settingsResult.error)throw settingsResult.error;
+      if(sessionsResult.error)throw sessionsResult.error;
+      const localEntries=JSON.parse(localStorage.getItem(KEY)||'[]');
+      const localStart=localEntries.find(x=>x.date==='Start')?.value ?? START;
+      const localStartDate=localStorage.getItem(START_DATE_KEY)||startDate;
+      if(!settingsResult.data&&!sessionsResult.data.length){
+        const savedSetting=await cloud.from('bankroll_settings').upsert({user_id:user.id,starting_bankroll:Number(localStart),start_date:localStartDate},{onConflict:'user_id'});
+        if(savedSetting.error)throw savedSetting.error;
+        const localSessions=localEntries.filter(x=>x.date!=='Start');
+        for(let i=0;i<localSessions.length;i++){
+          const e=localSessions[i];
+          const result=await cloud.from('bankroll_sessions').upsert({
+            user_id:user.id,entry_date:e.date,amount:Number(e.value),legacy_id:'local-'+i+'-'+e.date+'-'+Number(e.value).toFixed(2)
+          },{onConflict:'user_id,legacy_id'});
+          if(result.error)throw result.error;
+        }
+        entries=[{date:'Start',value:Number(localStart)},...localSessions];
+        startDate=localStartDate;
+        localBackup();
+        authMessage(localSessions.length
+          ? 'Første synkronisering fullført: '+localSessions.length+' lokale registreringer ble overført. Lokal sikkerhetskopi er beholdt.'
+          : 'Kontoen er klar. Du kan nå registrere bankroll fra flere enheter.');
+      }else{
+        if(!settingsResult.data){
+          const created=await cloud.from('bankroll_settings').upsert({user_id:user.id,starting_bankroll:Number(localStart),start_date:localStartDate},{onConflict:'user_id'});
+          if(created.error)throw created.error;
+        }
+        const setting=settingsResult.data||{starting_bankroll:localStart,start_date:localStartDate};
+        entries=[{date:'Start',value:Number(setting.starting_bankroll)},...(sessionsResult.data||[]).map(s=>({date:s.entry_date,value:Number(s.amount),_cloudId:s.id,_legacyId:s.legacy_id}))];
+        startDate=setting.start_date;
+        localStorage.setItem(START_DATE_KEY,startDate);
+        localBackup();
+        authMessage('Bankroll-historikken er lastet fra skyen. '+sessionsResult.data.length+' registreringer funnet.');
+      }
+      cloudUser=user;
+      setAuthUI(user);
+      render();
+    }catch(error){
+      authMessage('Kunne ikke synkronisere: '+(error.message||'Ukjent feil')+'. Lokal historikk er beholdt.');
+    }finally{cloudBusy=false;}
+  }
+  async function saveCloudSettings(){
+    if(!cloudUser)return;
+    const start=entries.find(x=>x.date==='Start')||{value:START};
+    const {error}=await cloud.from('bankroll_settings').upsert({
+      user_id:cloudUser.id,starting_bankroll:Number(start.value),start_date:startDate,updated_at:new Date().toISOString()
+    },{onConflict:'user_id'});
+    if(error)authMessage('Kunne ikke lagre startinnstillingene i skyen: '+error.message);
+  }
+  async function addCloudSession(entry){
+    if(!cloudUser)return;
+    const {data,error}=await cloud.from('bankroll_sessions').insert({user_id:cloudUser.id,entry_date:entry.date,amount:Number(entry.value)}).select().single();
+    if(error){authMessage('Økten ble lagret lokalt, men ikke i skyen: '+error.message);return;}
+    entry._cloudId=data.id;
+    authMessage('Økten er lagret og synkronisert.');
+    localBackup();
+  }
+  async function deleteCloudSession(entry){
+    if(!cloudUser||!entry._cloudId)return;
+    const {error}=await cloud.from('bankroll_sessions').delete().eq('id',entry._cloudId).eq('user_id',cloudUser.id);
+    if(error)authMessage('Kunne ikke slette økten fra skyen: '+error.message);
+  }
+  async function clearCloudSessions(){
+    if(!cloudUser)return;
+    const {error}=await cloud.from('bankroll_sessions').delete().eq('user_id',cloudUser.id);
+    if(error)authMessage('Nullstilling ble ikke synkronisert: '+error.message);
+  }
+  $('authForm').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const email=$('authEmail').value.trim(),password=$('authPassword').value;
+    $('loginButton').disabled=true;
+    try{
+      const {data,error}=await cloud.auth.signInWithPassword({email,password});
+      if(error)throw error;
+      await loadCloudData(data.user);
+    }catch(error){authMessage('Innlogging feilet: '+error.message);}
+    finally{$('loginButton').disabled=false;}
+  });
+  $('signupButton').onclick=async()=>{
+    const email=$('authEmail').value.trim(),password=$('authPassword').value;
+    if(!email||password.length<6){authMessage('Skriv inn e-post og et passord på minst 6 tegn.');return;}
+    $('signupButton').disabled=true;
+    try{
+      const {data,error}=await cloud.auth.signUp({email,password});
+      if(error)throw error;
+      if(data.session&&data.user)await loadCloudData(data.user);
+      else authMessage('Konto opprettet. Sjekk e-posten din for å bekrefte kontoen, og logg deretter inn her.');
+    }catch(error){authMessage('Kunne ikke opprette konto: '+error.message);}
+    finally{$('signupButton').disabled=false;}
+  };
+  $('logoutButton').onclick=async()=>{
+    const {error}=await cloud.auth.signOut();
+    if(error){authMessage('Kunne ikke logge ut: '+error.message);return;}
+    cloudUser=null;setAuthUI(null);authMessage('Du er logget ut. Lokale data er fortsatt lagret i denne nettleseren.');
+  };
+  cloud.auth.getSession().then(({data,error})=>{
+    if(error){authMessage('Kunne ikke kontrollere innlogging: '+error.message);return;}
+    if(data.session?.user)loadCloudData(data.session.user);else setAuthUI(null);
+  });
   const $=id=>document.getElementById(id);
   const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
   let entries;
@@ -82,7 +216,7 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
       const val=document.createElement('td');val.textContent=money(e.value);
       const delta=document.createElement('td');delta.className='delta '+(diff<0?'negative':'positive');delta.textContent=e.date==='Start'?'—':signed(diff);
       const action=document.createElement('td');
-      if(e.date!=='Start'){const del=document.createElement('button');del.className='secondary danger';del.textContent='Slett';del.setAttribute('aria-label','Slett '+e.date);del.onclick=()=>{entries=entries.filter(x=>x!==e);save();render();};action.appendChild(del);}
+      if(e.date!=='Start'){const del=document.createElement('button');del.className='secondary danger';del.textContent='Slett';del.setAttribute('aria-label','Slett '+e.date);del.onclick=async()=>{await deleteCloudSession(e);entries=entries.filter(x=>x!==e);save();render();};action.appendChild(del);}
       tr.append(date,val,delta,action);tbody.appendChild(tr);
     });
     const chartWrap=document.querySelector('.chartwrap'),chartCanvas=$('chart');
@@ -210,19 +344,19 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
     if(input.trim()===''||!Number.isFinite(value)||value<0){alert('Skriv inn et gyldig beløp på 0 eller mer.');return;}
     const startEntry=entries.find(x=>x.date==='Start');
     if(startEntry)startEntry.value=value;else entries.push({date:'Start',value});
-    save();render();
+    save();render();saveCloudSettings();
   };
   $('entryForm').addEventListener('submit',e=>{
     e.preventDefault();const value=Number($('amount').value),date=$('date').value;
     if(!date||!Number.isFinite(value)||value<0)return;
-    entries.push({date,value});
-    save();render();$('amount').value='';
+    const entry={date,value};entries.push(entry);
+    save();render();$('amount').value='';addCloudSession(entry);
   });
   $('export').onclick=()=>{
     const csv=['date,bankroll_usd',...sorted().map(e=>e.date+','+Number(e.value).toFixed(2))].join('\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='poker-bankroll.csv';a.click();URL.revokeObjectURL(a.href);
   };
-  $('reset').onclick=()=>{if(confirm('Dette sletter hele bankroll-historikken i denne nettleseren. Vil du fortsette?')){startDate=today();localStorage.setItem(START_DATE_KEY,startDate);entries=[{date:'Start',value:Number((entries.find(x=>x.date==='Start')||{value:START}).value)}];save();render();}};
+  $('reset').onclick=()=>{if(confirm('Dette sletter hele bankroll-historikken i denne nettleseren. Vil du fortsette?')){startDate=today();localStorage.setItem(START_DATE_KEY,startDate);entries=[{date:'Start',value:Number((entries.find(x=>x.date==='Start')||{value:START}).value)}];save();render();clearCloudSessions();saveCloudSettings();}};
   $('date').value=today();window.addEventListener('resize',()=>render());render();
 })();
 </script>
