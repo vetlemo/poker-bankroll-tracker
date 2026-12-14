@@ -28,7 +28,7 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
   </section>
   <section class="panel">
     <div class="panelhead"><div class="paneltitle">Bankroll-utvikling</div><div class="range" id="period">Fra start</div></div>
-    <div class="chartwrap"><canvas id="chart" aria-label="Graf over bankroll over tid"></canvas><div id="chartTooltip" class="chart-tooltip"></div></div>
+    <div class="chartwrap"><canvas id="chart" aria-label="Graf over bankroll over tid"></canvas><div id="chartTooltip" class="chart-tooltip" role="status"></div></div>
   </section>
   <section class="panel">
     <div class="panelhead"><div class="paneltitle">Oppdater bankroll</div><div class="actions"><button class="secondary" type="button" id="setStart">Sett startroll</button><div class="range">Legg inn total saldo</div></div></div>
@@ -101,9 +101,9 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
     canvas.height=Math.max(1,rect.height*dpr);
     ctx.setTransform(dpr,0,0,dpr,0,0);
     const w=rect.width,h=rect.height,p={l:92,r:28,t:22,b:132},cw=w-p.l-p.r,ch=h-p.t-p.b;
-    hoverPoints=[];
     ctx.clearRect(0,0,w,h);
-    if(data.length<2)return;
+    hoverPoints=[];
+    if(data.length<2){if(data.length===1)hoverPoints=[{x:p.l,y:h-p.b,entry:data[0]}];return;}
     const vals=data.map(x=>Number(x.value));
     const lo=Math.min(...vals),hi=Math.max(...vals);
     const pad=Math.max((hi-lo)*.18,2),min=Math.max(0,lo-pad),max=hi+pad;
@@ -192,7 +192,9 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
     hoverPoints.forEach(point=>{const d=Math.hypot(point.x-px,point.y-py);if(d<dist){dist=d;nearest=point;}});
     if(!nearest||dist>24){chartTooltip.style.display='none';chartCanvas.style.cursor='default';return;}
     const entry=nearest.entry;
-    const date=entry.date==='Start'?'Start · '+new Date(startDate+'T12:00:00').toLocaleDateString('nb-NO',{day:'2-digit',month:'2-digit',year:'numeric'}):new Date(entry.date+'T12:00:00').toLocaleDateString('nb-NO',{day:'2-digit',month:'2-digit',year:'numeric'});
+    const date=entry.date==='Start'
+      ?'Start · '+new Date(startDate+'T12:00:00').toLocaleDateString('nb-NO',{day:'2-digit',month:'2-digit',year:'numeric'})
+      :new Date(entry.date+'T12:00:00').toLocaleDateString('nb-NO',{day:'2-digit',month:'2-digit',year:'numeric'});
     chartTooltip.textContent=date+' | $'+Number(entry.value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
     chartTooltip.style.display='block';
     chartTooltip.style.left=Math.max(8,Math.min(wrap.clientWidth-chartTooltip.offsetWidth-8,nearest.x+14))+'px';
@@ -220,7 +222,7 @@ main{max-width:1050px;margin:0 auto;padding:42px 22px 60px}.top{display:flex;jus
     const csv=['date,bankroll_usd',...sorted().map(e=>e.date+','+Number(e.value).toFixed(2))].join('\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='poker-bankroll.csv';a.click();URL.revokeObjectURL(a.href);
   };
-  $('reset').onclick=()=>{if(confirm('Dette sletter hele bankroll-historikken i denne nettleseren. Vil du fortsette?')){entries=[{date:'Start',value:Number((entries.find(x=>x.date==='Start')||{value:START}).value)}];save();render();}};
+  $('reset').onclick=()=>{if(confirm('Dette sletter hele bankroll-historikken i denne nettleseren. Vil du fortsette?')){startDate=today();localStorage.setItem(START_DATE_KEY,startDate);entries=[{date:'Start',value:Number((entries.find(x=>x.date==='Start')||{value:START}).value)}];save();render();}};
   $('date').value=today();window.addEventListener('resize',()=>render());render();
 })();
 </script>
